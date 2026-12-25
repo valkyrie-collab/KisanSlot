@@ -1,6 +1,6 @@
 use std::io::Write;
 use std::env;
-use actix_web::{HttpMessage, dev::ServiceRequest, web};
+use actix_web::{HttpMessage, body::MessageBody, dev::{ServiceRequest, ServiceResponse}, middleware::Next, web};
 use actix_web_httpauth::extractors::bearer::BearerAuth;
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, TokenData, Validation, decode, encode};
 use reqwest::{Client, Response};
@@ -101,3 +101,16 @@ pub async fn validate_token(req: ServiceRequest, auth: BearerAuth) -> Result<Ser
 }
 
 //check if admin
+pub async fn required_admin(req: ServiceRequest, next: Next<impl MessageBody>) -> Result<ServiceResponse<impl MessageBody>, actix_web::Error> {
+  let is_admin: bool = req.extensions().get::<Claims>().map(|xcl| xcl.get_role() == "admin").unwrap_or(false);
+
+  if !is_admin {
+    log_writeln!(format!("Is not admin"));
+
+    let err: actix_web::Error = actix_web::error::ErrorInternalServerError("Is not admin");
+    
+    return Err(err);
+  }
+  
+  next.call(req).await
+}
