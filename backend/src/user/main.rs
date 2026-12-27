@@ -12,7 +12,7 @@ mod operation;
 async fn main() -> Result<(), std::io::Error> {
   load_env::load_env_data()?;
   
-  let url_dest: &str = "users";
+  let url_dest: &str = "users_db?sslmode=require";
   let name: Option<String> = Some(String::from("Avian Postgres"));
   let url: String = match env::var("P_URL") {
     Ok(xur) => xur,
