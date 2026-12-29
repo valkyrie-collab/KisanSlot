@@ -1,2 +1,6 @@
 backend/target
 backend/.env
+backend/static.env
+backend/usr_db.sql
+backend/test_postman.json
+backend/backend.log
