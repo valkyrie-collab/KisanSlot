@@ -4,7 +4,7 @@ use std::io::Read;
 
 
 pub fn load_env_data() -> Result<(), std::io::Error> {
-  let mut env_file: fs::File = fs::OpenOptions::new().read(true).open(".env")?;
+  let mut env_file: fs::File = fs::OpenOptions::new().read(true).open("static.env")?;
   let mut env_file_string: String = String::new();
   
   env_file.read_to_string(&mut env_file_string)?;
