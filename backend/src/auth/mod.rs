@@ -1,11 +1,11 @@
 use std::io::Write;
 use std::env;
-use actix_web::{HttpMessage, body::MessageBody, dev::{ServiceRequest, ServiceResponse}, middleware::Next, web};
+use actix_web::{HttpMessage, body::MessageBody, dev::{ServiceRequest, ServiceResponse}, middleware::Next};
 use actix_web_httpauth::extractors::bearer::BearerAuth;
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, TokenData, Validation, decode, encode};
-use reqwest::{Client, Response};
+// use reqwest::Client;
 
-use crate::{log_writeln, model::claims::Claims};
+use crate::{handler::user::check_usr, log_writeln, model::claims::Claims};
 
 pub async fn generate_token(sub: &str, role: &str) -> Option<String> {
   let key: String = match env::var("SECRET_KEY") {
@@ -44,10 +44,10 @@ pub async fn generate_token(sub: &str, role: &str) -> Option<String> {
 }
 
 pub async fn validate_token(req: ServiceRequest, auth: BearerAuth) -> Result<ServiceRequest, (actix_web::Error, ServiceRequest)> {
-  let client: &web::Data<Client> = if let Some(xrq) = req.app_data() { xrq } else { 
-    let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("There no Client Data");
-    return Err((atc_err, req));
-  };
+  // let client: &web::Data<Client> = if let Some(xrq) = req.app_data() { xrq } else { 
+  //   let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("There no Client Data");
+  //   return Err((atc_err, req));
+  // };
   let key: String = match env::var("SECRET_KEY") {
     Ok(xsk) => xsk,
     Err(xer) => {
@@ -69,31 +69,34 @@ pub async fn validate_token(req: ServiceRequest, auth: BearerAuth) -> Result<Ser
   match decode {
     Ok(xdc) => {
       let claim: Claims = xdc.claims;
-      let response: Result<Response, reqwest::Error> = client.get("http://localhost:8080/user/check_usr").send().await;
-      
-      match response {
-        Ok(xrs) => {
-          let is_success: bool = xrs.status().is_success();
-          let bool_resp: bool = xrs.text().await.unwrap_or(String::from("false")).parse().unwrap_or(false);
-          
-          if bool_resp && is_success {
-            req.extensions_mut().insert(claim);
-            Ok(req)
-          } else {
-            let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("Either Success bool_response is not correct");
-            return Err((atc_err, req));
-          }
-        },
+      let cur_time: u64 = match std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        Ok(xsec) => xsec.as_secs(),
         Err(xer) => {
-          log_writeln!(format!("Did not get any response, exited with error {}", xer));
-          let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("Did not get any response");
-          Err((atc_err, req))
+          log_writeln!(format!("[AUTH] cannot generate current time, exited with error {}", xer));
+          return Err((actix_web::error::ErrorInternalServerError("error while generating current time"), req));
         }
+      };
+      
+      if cur_time > claim.get_exp() {
+        log_writeln!(String::from("[AUTH] token expired with error"));
+        return Err((actix_web::error::ErrorForbidden("Token expired"), req))
       }
       
+      let validate_usr: bool = check_usr(claim.get_sub(), &claim.get_role()).await;
+      
+      if validate_usr {
+        req.extensions_mut().insert(claim);
+        Ok(req)
+      } else {
+        log_writeln!(format!("ID: {} is not a valid user", claim.get_sub()));
+        
+        let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("Is not a valid usr");
+        Err((atc_err, req))
+      }
     },
     Err(xer) => {
       log_writeln!(format!("Cannot decond to get the token data, exited with error {}", xer));
+      
       let atc_err: actix_web::Error = actix_web::error::ErrorExpectationFailed("Cannot Decode Key to get token data");
       return Err((atc_err, req));
     }
@@ -102,7 +105,7 @@ pub async fn validate_token(req: ServiceRequest, auth: BearerAuth) -> Result<Ser
 
 //check if admin
 pub async fn required_admin(req: ServiceRequest, next: Next<impl MessageBody>) -> Result<ServiceResponse<impl MessageBody>, actix_web::Error> {
-  let is_admin: bool = req.extensions().get::<Claims>().map(|xcl| xcl.get_role() == "admin").unwrap_or(false);
+  let is_admin: bool = req.extensions().get::<Claims>().map(|xcl| xcl.get_role() == "ADMIN" || xcl.get_role() == "SUBADMIN").unwrap_or(false);
 
   if !is_admin {
     log_writeln!(format!("Is not admin"));

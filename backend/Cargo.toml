@@ -7,6 +7,14 @@ edition = "2024"
 name="user"
 path="./src/user/main.rs"
 
+[[bin]]
+name="farmer"
+path="./src/farmer/main.rs"
+
+[[bin]]
+name="coordinator"
+path="./src/coordinator/main.rs"
+
 [lib]
 name="kisanslot"
 path="./src/lib.rs"
@@ -35,3 +43,4 @@ sqlx = { version = "0.9.1", features = ["postgres", "runtime-tokio", "tls-rustls
 
 #time crate
 time = { version = "0.3.55", features = ["macros", "local-offset", "formatting"] }
+uuid = { version = "1.30.0", features = ["v4", "fast-rng", "serde"] }

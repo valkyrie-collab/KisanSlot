@@ -3,7 +3,7 @@ pub enum ValidationResponseType {
 }
 
 impl ValidationResponseType {
-  pub fn into_string(&self) -> Option<&str> {
+  fn into_string(&self) -> Option<&str> {
     match self {
       ValidationResponseType::Ok => Some("Ok"),
       ValidationResponseType::FileNotFound => Some("FileNotFound"),

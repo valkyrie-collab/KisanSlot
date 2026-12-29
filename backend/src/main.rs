@@ -14,7 +14,7 @@ async fn main() -> Result<(), std::io::Error> {
       |xer, _req| actix_web::error::InternalError::from_response(xer, HttpResponse::Conflict().finish()).into()
     );
     let cors: actix_cors::Cors = actix_cors::Cors::default().allowed_origin("http://localhost:5173")
-      .allowed_headers([header::CONTENT_TYPE, header::AUTHORIZATION]);
+      .allowed_headers([header::CONTENT_TYPE, header::AUTHORIZATION]).allowed_methods(["GET", "UPDATE", "DELETE", "POST"]).max_age(3600);
     
     App::new().wrap(cors).app_data(web::Data::clone(&client)).app_data(json_data)
       .service(
@@ -22,13 +22,10 @@ async fn main() -> Result<(), std::io::Error> {
           web::scope("/authentication").service(adm_sign_in).service(cord_sign_in)
             .service(fmr_sign_in).service(sam_sign_in)
         ).service(
-          web::scope("").wrap(from_fn(required_admin))
-            .wrap(HttpAuthentication::with_fn(validate_token)).service(
-              web::scope("/authorization").service(cord_sign_up).service(fmr_sign_up)
-                .service(sam_sign_up)
-            )
+          web::scope("/authorization").wrap(from_fn(required_admin)).wrap(HttpAuthentication::with_fn(validate_token))
+            .service(cord_sign_up).service(fmr_sign_up).service(sam_sign_up)
         ).service(
-          web::scope("/")
+          web::scope("/").wrap(HttpAuthentication::bearer(validate_token))
         )
       )
   }).bind(("localhost", 8080))?.run().await

@@ -5,7 +5,7 @@ macro_rules! log_writeln {
       .format(&::time::format_description::well_known::Rfc3339).unwrap_or(String::from("unknown-time"));
     let info_string: String = $info;
     let open_file: Result<::std::fs::File, ::std::io::Error> = ::std::fs::OpenOptions::new().create(true).read(true).append(true).open("backend.log");
-    let val: String = format!("{} [INFO] {}", local_time, info_string);
+    let val: String = format!("{} [INFO] {}\n", local_time, info_string);
     
     match open_file {
       Ok(mut xof) => {

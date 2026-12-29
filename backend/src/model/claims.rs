@@ -14,8 +14,8 @@ impl Claims {
     &self.sub
   }
   
-  pub fn get_role(&self) -> &str {
-    &self.role
+  pub fn get_role(&self) -> String {
+    self.role.to_ascii_uppercase()
   }
   
   pub fn get_exp(&self) -> u64 {

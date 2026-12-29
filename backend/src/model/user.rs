@@ -31,7 +31,7 @@ impl Usr {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Farmer {
-  id: String,
+  id: String, //FMR
   password: String,
   name: String,
   address: Vec<String>,
@@ -56,7 +56,7 @@ impl Farmer {
   pub fn new() -> Farmer {
     Farmer { 
       id: String::with_capacity(40),
-      password: String::with_capacity(50),
+      password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
       latitude: 0.0,
@@ -82,7 +82,7 @@ impl Farmer {
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
-    if pass.len() > 50 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
+    if pass.len() > 250 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
     
     self.password.push_str(pass);
     Ok(())
@@ -169,13 +169,13 @@ impl Farmer {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
-  pub fn get_role(&self) -> &str {
-    &self.role
+  pub fn get_role(&self) -> String {
+    self.role.to_uppercase()
   }
   
   pub fn get_password(&self) -> Option<&str> {
@@ -207,9 +207,9 @@ impl DisplayFarmer {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
   pub fn get_role(&self) -> &str {
@@ -219,7 +219,7 @@ impl DisplayFarmer {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Coordinator {
-  id: String,
+  id: String, //CRD
   password: String,
   name: String,
   address: Vec<String>,
@@ -244,7 +244,7 @@ impl Coordinator {
   pub fn new() -> Coordinator {
     Coordinator { 
       id: String::with_capacity(40), 
-      password: String::with_capacity(50),
+      password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
       latitude: 0.0,
@@ -270,7 +270,7 @@ impl Coordinator {
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
-    if pass.len() > 50 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
+    if pass.len() > 250 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
     
     self.password.push_str(pass);
     Ok(())
@@ -357,13 +357,13 @@ impl Coordinator {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
-  pub fn get_role(&self) -> &str {
-    &self.role
+  pub fn get_role(&self) -> String {
+    self.role.to_uppercase()
   }
   
   pub fn get_password(&self) -> Option<&str> {
@@ -395,9 +395,9 @@ impl DisplayCoordinator {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
   pub fn get_role(&self) -> &str {
@@ -407,7 +407,7 @@ impl DisplayCoordinator {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct SubAdmin {
-  id: String,
+  id: String, //SAM
   password: String,
   name: String,
   address: Vec<String>,
@@ -432,7 +432,7 @@ impl SubAdmin {
   pub fn new() -> SubAdmin {
     SubAdmin { 
       id: String::with_capacity(40), 
-      password: String::with_capacity(50),
+      password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
       latitude: 0.0,
@@ -458,7 +458,7 @@ impl SubAdmin {
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
-    if pass.len() > 50 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
+    if pass.len() > 250 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
     
     self.password.push_str(pass);
     Ok(())
@@ -545,13 +545,13 @@ impl SubAdmin {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
-  pub fn get_role(&self) -> &str {
-    &self.role
+  pub fn get_role(&self) -> String {
+    self.role.to_uppercase()
   }
   
   pub fn get_password(&self) -> Option<&str> {
@@ -583,9 +583,9 @@ impl DisplaySubAdmin {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
   pub fn get_role(&self) -> &str {
@@ -595,7 +595,7 @@ impl DisplaySubAdmin {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Admin {
-  id: String,
+  id: String, //ADM
   password: String,
   name: String,
   address: Vec<String>,
@@ -620,7 +620,7 @@ impl Admin {
   pub fn new() -> Admin {
     Admin { 
       id: String::with_capacity(40), 
-      password: String::with_capacity(50),
+      password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
       latitude: 0.0,
@@ -646,7 +646,7 @@ impl Admin {
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
-    if pass.len() > 50 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
+    if pass.len() > 250 { return Err(std::io::Error::other("Size of password exceeded 50, threashold")); }
     
     self.password.push_str(pass);
     Ok(())
@@ -733,13 +733,13 @@ impl Admin {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
-  pub fn get_role(&self) -> &str {
-    &self.role
+  pub fn get_role(&self) -> String {
+    self.role.to_uppercase()
   }
   
   pub fn get_password(&self) -> Option<&str> {
@@ -771,9 +771,9 @@ impl DisplayAdmin {
     (f32::clone(&self.latitude), f32::clone(&self.longitude))
   }
   
-  pub fn get_phone_number(&self) -> Option<u32> {
+  pub fn get_phone_number(&self) -> Option<&str> {
     if self.phone_num.is_empty() { return None; }
-    if let Ok(xpn) = self.phone_num.parse::<u32>() { Some(xpn) } else { None }
+    Some(&self.phone_num) 
   }
   
   pub fn get_role(&self) -> &str {
