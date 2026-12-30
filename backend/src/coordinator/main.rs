@@ -9,7 +9,7 @@ use kisanslot::{handler::load_env, log_writeln};
 use sqlx::PgPool;
 use sqlx::postgres::PgPoolOptions;
 
-use crate::operation::{check_usr, cord_sign_in, cord_sign_up};
+use crate::operation::{check_usr, cord_sign_in, cord_sign_up, show_coordinator};
 
 #[actix_web::main]
 async fn main() -> Result<(), std::io::Error> {
@@ -65,6 +65,8 @@ async fn main() -> Result<(), std::io::Error> {
           web::scope("/authorization").service(cord_sign_up)
         ).service(
           web::scope("/authentication").service(cord_sign_in).service(check_usr)//check user service need to be added
+        ).service(
+          web::scope("/show").service(show_coordinator)
         )
       )
   }).bind(("localhost", 8083))?.run().await

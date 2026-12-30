@@ -2,7 +2,7 @@ use std::io::Write;
 
 use actix_web::{HttpResponse, get, post, web};
 use bcrypt::verify;
-use kisanslot::{auth::generate_token, log_writeln, model::{database::UsrDatabase, user, validation}};
+use kisanslot::{auth::generate_token, log_writeln, model::{database::UsrDatabase, user::{self, DisplayFarmer}, validation}};
 use sqlx::{Postgres, QueryBuilder, postgres::PgQueryResult};
 
 async fn res_fmr_sign_in(db: &web::Data<UsrDatabase>, usr_farmer: &user::UsrSignIn) -> Option<String> {
@@ -135,20 +135,53 @@ async fn res_check_usr(db: &web::Data<UsrDatabase>, usr_id: &str) -> bool {
   }
 }
 
+async fn res_show_farmer(db: &web::Data<UsrDatabase>, usr_id: &str) -> Option<DisplayFarmer> {
+  let gen_query: String = if let Some(xur) = user::Usr::FARMER.gen_query(
+    "SELECT id, name, address, latitude, longitude, phone_num, role FROM $t WHERE id = $1") {
+    xur
+  } else {
+    log_writeln!(format!("[FARMER] cannot generate farmer query"));
+    return None;
+  };
+  let mut query: QueryBuilder<Postgres> = QueryBuilder::new(&gen_query);
+  let query_result: Result<Option<DisplayFarmer>, sqlx::Error> = query.build_query_as().bind(usr_id).fetch_optional(db.get_database()).await;
+
+  match query_result {
+    Ok(xqr) => xqr,
+    Err(xer) => {
+      log_writeln!(format!("[FARMER] query did not ran, exited with error {}", xer));
+      None
+    }
+  }
+}
+
 #[post("/farmer-sign-in")]
 pub async fn fmr_sign_in(db: web::Data<UsrDatabase>, usr_farmer: web::Json<user::UsrSignIn>) -> HttpResponse {
   let usr: user::UsrSignIn = usr_farmer.into_inner();
   let result: Option<String> = res_fmr_sign_in(&db, &usr).await;
   
-  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ "token": result }))
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ 
+    "usr_id": usr.get_id(),
+    "token": result 
+  }))
 }
 
 #[post("/farmer-sign-up")]
 pub async fn fmr_sign_up(db: web::Data<UsrDatabase>, usr_farmer: web::Json<user::Farmer>) -> HttpResponse {
-  let usr: user::Farmer = usr_farmer.into_inner();
+  let mut usr: user::Farmer = usr_farmer.into_inner();
+
+  if usr.get_id().is_none() {
+    let uuid: String = uuid::Uuid::new_v4().to_string();
+    if let Err(xer) = usr.set_id(&format!("FMR-{}", uuid)) {
+      log_writeln!(format!("[FARMER] cannot set farmer Id exited with error, {}", xer));
+      return HttpResponse::InternalServerError().body("Farmer sign up, Id setup error ");
+    };
+  }
+
   let result: validation::ValidationOutcome = res_fmr_sign_up(&db, &usr).await;
-  
+
   if result.is_valid() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({
+    "usr_id": usr.get_id(),
     "message": result.get_message(),
     "response_type": result.get_validation()
   }))
@@ -160,4 +193,12 @@ pub async fn check_usr(db: web::Data<UsrDatabase>, usr_params: web::Path<String>
   let boolean_result: bool = res_check_usr(&db, &usr).await;
 
   HttpResponse::Accepted().body(boolean_result.to_string())
+}
+
+#[get("/farmer-acc-show/{usr_id}")]
+pub async fn show_farmer(db: web::Data<UsrDatabase>, usr_id: web::Path<String>) -> HttpResponse {
+  let usr_id: String = usr_id.into_inner();
+  let result: Option<DisplayFarmer> = res_show_farmer(&db, &usr_id).await;
+
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(result)
 }

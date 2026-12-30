@@ -31,7 +31,7 @@ impl Usr {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Farmer {
-  id: String, //FMR
+  id: Option<String>, //FMR
   password: String,
   name: String,
   address: Vec<String>,
@@ -41,7 +41,7 @@ pub struct Farmer {
   role: String
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(serde::Deserialize, serde::Serialize, sqlx::FromRow)]
 pub struct DisplayFarmer {
   id: String,
   name: String,
@@ -55,7 +55,7 @@ pub struct DisplayFarmer {
 impl Farmer {
   pub fn new() -> Farmer {
     Farmer { 
-      id: String::with_capacity(40),
+      id: None,
       password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
@@ -67,18 +67,18 @@ impl Farmer {
   }
   
   pub fn new_with_value(id: String, name: String, pass: String, address: Vec<String>, ph_num: String, lat: f32, lgt: f32) -> Farmer {
-    Farmer { id: id, name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("FARMER") }
+    Farmer { id: Some(id), name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("FARMER") }
   }
   
   pub fn set_id(&mut self, id: &str) -> Result<(), std::io::Error> {
-    if !self.id.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
+    if !self.id.is_none() { return Err(std::io::Error::other("Id is not empty to push new value")); }
     if id.len() > 40 { return Err(std::io::Error::other("Size of id exceeded 40, threashold")); }
     
-    self.id.push_str(id);
+    self.id.as_mut().unwrap().push_str(id);
     Ok(())
   }
-  
-  pub fn set_new_id(&mut self, id: String) { self.id = id }
+    
+  pub fn set_new_id(&mut self, id: String) { self.id = Some(id) }
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
@@ -147,10 +147,10 @@ impl Farmer {
     Ok(())
   }
   
-  pub fn get_id(&self) -> Option<&str> {
-    if self.id.is_empty() { return None }
+  pub fn get_id(&self) -> Option<&String> {
+    if self.id.is_none() { return None }
     
-    Some(&self.id)
+    self.id.as_ref()
   }
   
   pub fn get_name(&self) -> Option<&str> {
@@ -219,7 +219,7 @@ impl DisplayFarmer {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Coordinator {
-  id: String, //CRD
+  id: Option<String>, //CRD
   password: String,
   name: String,
   address: Vec<String>,
@@ -229,7 +229,7 @@ pub struct Coordinator {
   role: String
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(serde::Deserialize, serde::Serialize, sqlx::FromRow)]
 pub struct DisplayCoordinator {
   id: String,
   name: String,
@@ -243,7 +243,7 @@ pub struct DisplayCoordinator {
 impl Coordinator {
   pub fn new() -> Coordinator {
     Coordinator { 
-      id: String::with_capacity(40), 
+      id: None, 
       password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
@@ -255,18 +255,18 @@ impl Coordinator {
   }
   
   pub fn new_with_value(id: String, name: String, pass: String, address: Vec<String>, ph_num: String, lat: f32, lgt: f32) -> Coordinator {
-    Coordinator { id: id, name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("COORDINATOR") }
+    Coordinator { id: Some(id), name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("COORDINATOR") }
   }
   
   pub fn set_id(&mut self, id: &str) -> Result<(), std::io::Error> {
-    if !self.id.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
+    if !self.id.is_none() { return Err(std::io::Error::other("Id is not empty to push new value")); }
     if id.len() > 40 { return Err(std::io::Error::other("Size of id exceeded 40, threashold")); }
     
-    self.id.push_str(id);
+    self.id.as_mut().unwrap().push_str(id);
     Ok(())
   }
-  
-  pub fn set_new_id(&mut self, id: String) { self.id = id }
+    
+  pub fn set_new_id(&mut self, id: String) { self.id = Some(id) }
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
@@ -335,10 +335,10 @@ impl Coordinator {
     Ok(())
   }
   
-  pub fn get_id(&self) -> Option<&str> {
-    if self.id.is_empty() { return None }
+  pub fn get_id(&self) -> Option<&String> {
+    if self.id.is_none() { return None }
     
-    Some(&self.id)
+    self.id.as_ref()
   }
   
   pub fn get_name(&self) -> Option<&str> {
@@ -407,7 +407,7 @@ impl DisplayCoordinator {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct SubAdmin {
-  id: String, //SAM
+  id: Option<String>, //SAM
   password: String,
   name: String,
   address: Vec<String>,
@@ -417,7 +417,7 @@ pub struct SubAdmin {
   role: String
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(serde::Deserialize, serde::Serialize, sqlx::FromRow)]
 pub struct DisplaySubAdmin {
   id: String,
   name: String,
@@ -431,7 +431,7 @@ pub struct DisplaySubAdmin {
 impl SubAdmin {
   pub fn new() -> SubAdmin {
     SubAdmin { 
-      id: String::with_capacity(40), 
+      id: None, 
       password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
@@ -443,18 +443,18 @@ impl SubAdmin {
   }
   
   pub fn new_with_value(id: String, name: String, pass: String, address: Vec<String>, ph_num: String, lat: f32, lgt: f32) -> SubAdmin {
-    SubAdmin { id: id, name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("SUBADMIN") }
+    SubAdmin { id: Some(id), name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("SUBADMIN") }
   }
   
   pub fn set_id(&mut self, id: &str) -> Result<(), std::io::Error> {
-    if !self.id.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
+    if !self.id.is_none() { return Err(std::io::Error::other("Id is not empty to push new value")); }
     if id.len() > 40 { return Err(std::io::Error::other("Size of id exceeded 40, threashold")); }
     
-    self.id.push_str(id);
+    self.id.as_mut().unwrap().push_str(id);
     Ok(())
   }
     
-  pub fn set_new_id(&mut self, id: String) { self.id = id }
+  pub fn set_new_id(&mut self, id: String) { self.id = Some(id) }
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
@@ -523,10 +523,10 @@ impl SubAdmin {
     Ok(())
   }
   
-  pub fn get_id(&self) -> Option<&str> {
-    if self.id.is_empty() { return None }
+  pub fn get_id(&self) -> Option<&String> {
+    if self.id.is_none() { return None }
     
-    Some(&self.id)
+    self.id.as_ref()
   }
   
   pub fn get_name(&self) -> Option<&str> {
@@ -595,7 +595,7 @@ impl DisplaySubAdmin {
 
 #[derive(serde::Deserialize, serde::Serialize)]
 pub struct Admin {
-  id: String, //ADM
+  id: Option<String>, //ADM
   password: String,
   name: String,
   address: Vec<String>,
@@ -605,7 +605,7 @@ pub struct Admin {
   role: String
 }
 
-#[derive(serde::Deserialize, serde::Serialize)]
+#[derive(serde::Deserialize, serde::Serialize, sqlx::FromRow)]
 pub struct DisplayAdmin {
   id: String,
   name: String,
@@ -619,7 +619,7 @@ pub struct DisplayAdmin {
 impl Admin {
   pub fn new() -> Admin {
     Admin { 
-      id: String::with_capacity(40), 
+      id: None, 
       password: String::with_capacity(250),
       name: String::with_capacity(100), 
       address: Vec::with_capacity(6),
@@ -631,18 +631,18 @@ impl Admin {
   }
   
   pub fn new_with_value(id: String, name: String, pass: String, address: Vec<String>, ph_num: String, lat: f32, lgt: f32) -> Admin {
-    Admin { id: id, name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("ADMIN") }
+    Admin { id: Some(id), name: name, password: pass, address: address, phone_num: ph_num, latitude: lat, longitude: lgt, role: String::from("ADMIN") }
   }
   
   pub fn set_id(&mut self, id: &str) -> Result<(), std::io::Error> {
-    if !self.id.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
+    if !self.id.is_none() { return Err(std::io::Error::other("Id is not empty to push new value")); }
     if id.len() > 40 { return Err(std::io::Error::other("Size of id exceeded 40, threashold")); }
     
-    self.id.push_str(id);
+    self.id.as_mut().unwrap().push_str(id);
     Ok(())
   }
     
-  pub fn set_new_id(&mut self, id: String) { self.id = id }
+  pub fn set_new_id(&mut self, id: String) { self.id = Some(id) }
   
   pub fn set_password(&mut self, pass: &str) -> Result<(), std::io::Error> {
     if !self.password.is_empty() { return Err(std::io::Error::other("Id is not empty to push new value")); }
@@ -711,10 +711,10 @@ impl Admin {
     Ok(())
   }
   
-  pub fn get_id(&self) -> Option<&str> {
-    if self.id.is_empty() { return None }
+  pub fn get_id(&self) -> Option<&String> {
+    if self.id.is_none() { return None }
     
-    Some(&self.id)
+    self.id.as_ref()
   }
   
   pub fn get_name(&self) -> Option<&str> {

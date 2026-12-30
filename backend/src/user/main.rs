@@ -5,7 +5,7 @@ use actix_web::{web, App, HttpServer, HttpResponse};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use kisanslot::{handler::load_env, log_writeln, model::database::Database};
 
-use crate::operation::{adm_sign_in, check_usr, sam_sign_in, sam_sign_up};
+use crate::operation::{adm_sign_in, check_usr, sam_sign_in, sam_sign_up, show_admin, show_sub_admin};
 
 mod operation;
 #[actix_web::main]
@@ -40,13 +40,15 @@ async fn main() -> Result<(), std::io::Error> {
       web::scope("/admin").service(
         web::scope("/authentication").service(adm_sign_in).service(check_usr)
       ).service(
-        web::scope("/")
+        web::scope("/show").service(show_admin)
       )
     ).service(
       web::scope("/sub-admin").service(
         web::scope("/authorization").service(sam_sign_up) 
       ).service(
         web::scope("/authentication").service(sam_sign_in).service(check_usr)
+      ).service(
+        web::scope("/show").service(show_sub_admin)
       )
     )
   }).bind(("localhost", 8081))?.run().await

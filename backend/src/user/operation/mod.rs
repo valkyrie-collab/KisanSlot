@@ -2,7 +2,7 @@ use std::io::Write;
 
 use actix_web::{HttpResponse, get, post, web};
 use bcrypt::verify;
-use kisanslot::{auth::generate_token, log_writeln, model::{database::Database, user, validation}};
+use kisanslot::{auth::generate_token, log_writeln, model::{database::Database, user::{self, DisplayAdmin, DisplaySubAdmin}, validation}};
 use sqlx::{Postgres, QueryBuilder, postgres::PgQueryResult};
 
 //sign up true function
@@ -210,13 +210,61 @@ async fn res_check_usr(db: &web::Data<Database>, usr_role: &str, usr_id: &str) -
   }
 }
 
+async fn res_show_sub_admin(db: &web::Data<Database>, usr_id: &str) -> Option<DisplaySubAdmin> {
+  let gen_query: String = if let Some(xur) = user::Usr::SUBADMIN.gen_query("SELECT id, name, address, latitude, longitude, phone_num, role FROM $t WHERE id = $1") {
+    xur
+  } else { 
+    log_writeln!(format!("[SUBADMIN] cannot generate sub admin query"));
+    return None;
+  };
+  let mut query: QueryBuilder<Postgres> = QueryBuilder::new(&gen_query);
+  let query_result: Result<Option<DisplaySubAdmin>, sqlx::Error> = query.build_query_as().bind(usr_id).fetch_optional(db.get_database()).await;
+
+  match query_result {
+    Ok(xqr) => xqr,
+    Err(xer) => {
+      log_writeln!(format!("[SUBADMIN] query did not ran, exited with error {}", xer));
+      None
+    }
+  }  
+}
+
+async fn res_show_admin(db: &web::Data<Database>, usr_id: &str) -> Option<DisplayAdmin> {
+  let gen_query: String = if let Some(xur) = user::Usr::ADMIN.gen_query("SELECT id, name, address, latitude, longitude, phone_num, role FROM $t WHERE id = $1") {
+    xur
+  } else {
+    log_writeln!(format!("[ADMIN] cannot generate admin query"));
+    return None;
+  };
+  let mut query: QueryBuilder<Postgres> = QueryBuilder::new(&gen_query);
+  let query_result: Result<Option<DisplayAdmin>, sqlx::Error> = query.build_query_as().bind(usr_id).fetch_optional(db.get_database()).await;
+
+  match query_result {
+    Ok(xqr) => xqr,
+    Err(xer) => {
+      log_writeln!(format!("[ADMIN] query did not ran, exited with error {}", xer));
+      None
+    }
+  }
+}
+
 //sign up
 #[post("/sub-admin-sign-up")]
 pub async fn sam_sign_up(db: web::Data<Database>, usr_sub_admin: web::Json<user::SubAdmin>) -> HttpResponse {
-  let usr: user::SubAdmin = usr_sub_admin.into_inner();
+  let mut usr: user::SubAdmin = usr_sub_admin.into_inner();
+  
+  if usr.get_id().is_none() {
+    let uuid: String = uuid::Uuid::new_v4().to_string();
+    if let Err(xer) = usr.set_id(&uuid) { 
+      log_writeln!(format!("[SUBADMIN] cannot set sub admin Id exited with error, {}", xer));
+      return HttpResponse::InternalServerError().body("Sub Admin sign up, Id setup error ");
+    };
+  }
+  
   let result: validation::ValidationOutcome = res_sam_sign_up(&db, &usr).await;
   
   if result.is_valid() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({
+    "usr_id": usr.get_id(),
     "message": result.get_message(),
     "response_type": result.get_validation()
   }))
@@ -228,7 +276,10 @@ pub async fn sam_sign_in(db: web::Data<Database>, usr_sub_admin: web::Json<user:
   let usr: user::UsrSignIn = usr_sub_admin.into_inner();
   let result: Option<String> = res_sam_sign_in(&db, &usr).await;
   
-  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ "token": result })) 
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ 
+    "token": result,
+    "usr_id": usr.get_id()
+  }))
 }
 
 #[post("/admin-sign-in")]
@@ -236,7 +287,31 @@ pub async fn adm_sign_in(db: web::Data<Database>, usr_admin: web::Json<user::Usr
   let usr: user::UsrSignIn = usr_admin.into_inner();
   let result: Option<String> = res_adm_sign_in(&db, &usr).await;
   
-  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ "token": result }))
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ 
+    "token": result,
+    "usr_id": usr.get_id()
+  }))
+}
+
+//update
+
+// delete
+
+// show
+#[get("/sub-admin-acc-show/{usr_id}")]
+pub async fn show_sub_admin(db: web::Data<Database>, usr_id: web::Path<String>) -> HttpResponse {
+  let usr_id: String = usr_id.into_inner();
+  let result: Option<DisplaySubAdmin> = res_show_sub_admin(&db, &usr_id).await;
+
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(result)
+}
+
+#[get("/admin-acc-show/{usr_id}")]
+pub async fn show_admin(db: web::Data<Database>, usr_id: web::Path<String>) -> HttpResponse {
+  let usr_id: String = usr_id.into_inner();
+  let result: Option<DisplayAdmin> = res_show_admin(&db, &usr_id).await;
+
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(result)
 }
 
 #[get("/check_usr/{usr}/{usr_id}")]

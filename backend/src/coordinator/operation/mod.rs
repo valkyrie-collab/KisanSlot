@@ -2,7 +2,7 @@ use std::io::Write;
 
 use actix_web::{HttpResponse, get, post, web};
 use bcrypt::verify;
-use kisanslot::{auth::generate_token, log_writeln, model::{database::UsrDatabase, user, validation}};
+use kisanslot::{auth::generate_token, log_writeln, model::{database::UsrDatabase, user::{self, DisplayCoordinator}, validation}};
 use sqlx::{Postgres, QueryBuilder, postgres::PgQueryResult};
 
 
@@ -140,12 +140,43 @@ async fn res_check_usr(db: &web::Data<UsrDatabase>, usr_id: &str) -> bool {
   }
 }
 
+async fn res_show_coordinator(db: &web::Data<UsrDatabase>, usr_id: &str) -> Option<DisplayCoordinator> {
+  let gen_query: String = if let Some(xur) = user::Usr::COORDINATOR.gen_query(
+    "SELECT id, name, address, latitude, longitude, phone_num, role FROM $t WHERE id = $1") {
+    xur
+  } else {
+    log_writeln!(format!("[CO-ORDINATOR] cannot generate coordinator query"));
+    return None;
+  };
+  let mut query: QueryBuilder<Postgres> = QueryBuilder::new(&gen_query);
+  let query_result: Result<Option<DisplayCoordinator>, sqlx::Error> = query.build_query_as().bind(usr_id).fetch_optional(db.get_database()).await;
+
+  match query_result {
+    Ok(xqr) => xqr,
+    Err(xer) => {
+      log_writeln!(format!("[CO-ORDINATOR] query did not ran, exited with error {}", xer));
+      None
+    }
+  }
+}
+
 #[post("/co-ordinator-sign-up")]
 pub async fn cord_sign_up(db: web::Data<UsrDatabase>, usr_coordinator: web::Json<user::Coordinator>) -> HttpResponse {
-  let usr: user::Coordinator = usr_coordinator.into_inner();
+  let mut usr: user::Coordinator = usr_coordinator.into_inner();
+
+  if usr.get_id().is_none() {
+    let uuid: String = uuid::Uuid::new_v4().to_string();
+
+    if let Err(xer) = usr.set_id(&format!("CRD-{}", uuid)) {
+      log_writeln!(format!("[CO-ORDINATOR] cannot set coordinator Id exited with error, {}", xer));
+      return HttpResponse::InternalServerError().json(serde_json::json!({"error": "Coordinator sign up, Id set up error"}))
+    }
+  }
+  
   let result: validation::ValidationOutcome = res_cord_sign_up(&db, &usr).await;
   
   if result.is_valid() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({
+    "usr_id": usr.get_id(),
     "message": result.get_message(),
     "response_type": result.get_validation()
   }))
@@ -157,7 +188,10 @@ pub async fn cord_sign_in(db: web::Data<UsrDatabase>, usr_coordinator: web::Json
   let usr: user::UsrSignIn = usr_coordinator.into_inner();
   let result: Option<String> = res_cord_sign_in(&db, &usr).await;
   
-  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ "token": result })) 
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(serde_json::json!({ 
+    "usr_id": usr.get_id(),
+    "token": result 
+  })) 
 }
 
 #[get("/check_usr/{usr_id}")]
@@ -166,4 +200,12 @@ pub async fn check_usr(db: web::Data<UsrDatabase>, usr_params: web::Path<String>
   let boolean_result: bool = res_check_usr(&db, &usr).await;
 
   HttpResponse::Accepted().body(boolean_result.to_string())
+}
+
+#[get("/co-ordinator-acc-show/{usr_id}")]
+pub async fn show_coordinator(db: web::Data<UsrDatabase>, usr_id: web::Path<String>) -> HttpResponse {
+  let usr_id: String = usr_id.into_inner();
+  let result: Option<DisplayCoordinator> = res_show_coordinator(&db, &usr_id).await;
+
+  if !result.is_none() { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(result)
 }

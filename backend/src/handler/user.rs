@@ -1,7 +1,7 @@
 use std::env;
 use std::io::Write;
 
-use actix_web::{HttpResponse, web, post};
+use actix_web::{HttpResponse, get, post, web};
 use reqwest::{Client, Response};
 use crate::{log_writeln, model::user};
 
@@ -182,6 +182,121 @@ pub async fn adm_sign_in(client: web::Data<Client>, payload: web::Json<user::Usr
     }
   } 
 }
+
+#[get("/sub-admin-acc-show/{usr_id}")]
+pub async fn show_sub_admin(client: web::Data<Client>, usr_id: web::Path<String>) -> HttpResponse {
+  let url: String = match env::var("SAM") {
+    Ok(xur) => xur,
+    Err(xer) => {
+      log_writeln!(format!("sub admin sign up enviroment error, exited with error {}", xer));
+
+      return HttpResponse::InternalServerError().body("Did not get url data from .env");
+    }
+  };
+  let usr_id: String = usr_id.into_inner();
+  let crd_url: String = format!("{}/show/sub-admin-acc-show/{}", url, usr_id); 
+  let result: Result<Response, reqwest::Error> = client.get(crd_url).send().await;
+
+  match result {
+    Ok(xrs) => {
+      let is_success: bool = xrs.status().is_success();
+      let json_data: serde_json::Value = xrs.json().await.unwrap_or(serde_json::json!({"error": "unknown error"}));
+
+      if is_success { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(json_data)
+    }
+    Err(xer) => {
+      log_writeln!(format!("[SUBADMIN] did not get any response from the client side, exited with error {}", xer));
+      HttpResponse::BadRequest().json(serde_json::json!({"error": format!("[SUBADMIN] did not get any response from the client side, exited with error {}", xer)}))
+    }
+  }
+}
+
+#[get("/admin-acc-show/{usr_id}")]
+pub async fn show_admin(client: web::Data<Client>, usr_id: web::Path<String>) -> HttpResponse {
+  let url: String = match env::var("ADM") {
+    Ok(xur) => xur,
+    Err(xer) => {
+      log_writeln!(format!("admin sign up enviroment error, exited with error {}", xer));
+
+      return HttpResponse::InternalServerError().body("Did not get url data from .env");
+    }
+  };
+  let usr_id: String = usr_id.into_inner();
+  let crd_url: String = format!("{}/show/admin-acc-show/{}", url, usr_id);
+  let result: Result<Response, reqwest::Error> = client.get(crd_url).send().await;
+
+  match result {
+    Ok(xrs) => {
+      let is_success: bool = xrs.status().is_success();
+      let json_data: serde_json::Value = xrs.json().await.unwrap_or(serde_json::json!({"error": "unknown error"}));
+
+      if is_success { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(json_data)
+    }
+    Err(xer) => {
+      log_writeln!(format!("[ADMIN] did not get any response from the client side, exited with error {}", xer));
+      HttpResponse::BadRequest().json(serde_json::json!({"error": format!("[ADMIN] did not get any response from the client side, exited with error {}", xer)}))
+    }
+  }
+}
+
+#[get("/farmer-acc-show/{usr_id}")]
+pub async fn show_farmer(client: web::Data<Client>, usr_id: web::Path<String>) -> HttpResponse {
+  let url: String = match env::var("FMR") {
+    Ok(xur) => xur,
+    Err(xer) => {
+      log_writeln!(format!("farmer sign up enviroment error, exited with error {}", xer));
+
+      return HttpResponse::InternalServerError().body("Did not get url data from .env");
+    }
+  };
+  let usr_id: String = usr_id.into_inner();
+  let crd_url: String = format!("{}/show/farmer-acc-show/{}", url, usr_id);
+  let result: Result<Response, reqwest::Error> = client.get(crd_url).send().await;
+
+  match result {
+    Ok(xrs) => {
+      let is_success: bool = xrs.status().is_success();
+      let json_data: serde_json::Value = xrs.json().await.unwrap_or(serde_json::json!({"error": "unknown error"}));
+
+      if is_success { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(json_data)
+    }
+    Err(xer) => {
+      log_writeln!(format!("[FARMER] did not get any response from the client side, exited with error {}", xer));
+      HttpResponse::BadRequest().json(serde_json::json!({"error": format!("[FARMER] did not get any response from the client side, exited with error {}", xer)}))
+    }
+  }
+}
+
+#[get("/coordinator-acc-show/{usr_id}")]
+pub async fn show_coordinator(client: web::Data<Client>, usr_id: web::Path<String>) -> HttpResponse {
+  let url: String = match env::var("CRD") {
+    Ok(xur) => xur,
+    Err(xer) => {
+      log_writeln!(format!("co-ordinator sign up enviroment error, exited with error {}", xer));
+
+      return HttpResponse::InternalServerError().body("Did not get url data from .env");
+    }
+  };
+  let usr_id: String = usr_id.into_inner();
+  let crd_url: String = format!("{}/show/coordinator-acc-show/{}", url, usr_id);
+  let result: Result<Response, reqwest::Error> = client.get(crd_url).send().await;
+
+  match result {
+    Ok(xrs) => {
+      let is_success: bool = xrs.status().is_success();
+      let json_data: serde_json::Value = xrs.json().await.unwrap_or(serde_json::json!({"error": "unknown error"}));
+
+      if is_success { HttpResponse::Ok() } else { HttpResponse::BadRequest() }.json(json_data)
+    }
+    Err(xer) => {
+      log_writeln!(format!("[CO-ORDINATOR] did not get any response from the client side, exited with error {}", xer));
+      HttpResponse::BadRequest().json(serde_json::json!({"error": format!("[CO-ORDINATOR] did not get any response from the client side, exited with error {}", xer)}))
+    }
+  }
+}
+
+#[get("/")]
+pub async fn hello_website() -> HttpResponse { HttpResponse::Ok().body("Hello Website")}
 
 pub async fn check_usr(sub: &str, role: &str) -> bool {
   let client: reqwest::Client = reqwest::Client::new();
